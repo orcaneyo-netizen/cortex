@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  business Business?
+
+  @@map("users")
+}
+
+model Business {
+  id        String   @id @default(uuid())
+  name      String
+  ownerId   String   @unique
+  createdAt DateTime @default(now())
+
+  owner     User                 @relation(fields: [ownerId], references: [id])
+  finance   Finance?
+  deadlines ComplianceDeadline[]
+  decisions Decision[]
+
+  @@map("businesses")
+}
+
+model Finance {
+  id              String   @id @default(uuid())
+  businessId      String   @unique
+  monthlyRevenue  Float
+  monthlyExpenses Float
+  cashBalance     Float
+  receivables     Float
+  updatedAt       DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@map("finances")
+}
+
+model ComplianceDeadline {
+  id         String   @id @default(uuid())
+  businessId String
+  type       String // GST, VAT, Payroll, etc.
+  dueDate    DateTime
+  status     String // SAFE | WARNING | CRITICAL
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@map("compliance_deadlines")
+}
+
+model Decision {
+  id         String   @id @default(uuid())
+  businessId String
+  content    String // AI-generated decision text
+  riskLevel  String // SAFE | WARNING | CRITICAL
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@map("decisions")
+}
